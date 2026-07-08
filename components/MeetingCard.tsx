@@ -1,13 +1,26 @@
 'use client'
 import type { Meeting } from '@/lib/types'
-import { formatTime } from '@/lib/utils'
+import { formatTime, convertTime, tzShortLabel } from '@/lib/utils'
 
 interface Props {
   meeting: Meeting
+  viewerTz: string
   onOpen: (meeting: Meeting) => void
 }
 
-export default function MeetingCard({ meeting, onOpen }: Props) {
+export default function MeetingCard({ meeting, viewerTz, onOpen }: Props) {
+  const crossTz = meeting.timezone && meeting.timezone !== viewerTz
+
+  let timeLine = `${formatTime(meeting.startTime)} — ${formatTime(meeting.endTime)}`
+  let tzHint = ''
+
+  if (crossTz) {
+    const start = convertTime(meeting.date, meeting.startTime, meeting.timezone!, viewerTz)
+    const end = convertTime(meeting.date, meeting.endTime, meeting.timezone!, viewerTz)
+    timeLine = `${start.time} — ${end.time}`
+    tzHint = `${meeting.startTime} ${tzShortLabel(meeting.timezone!)}`
+  }
+
   return (
     <div
       onClick={(e) => { e.stopPropagation(); onOpen(meeting) }}
@@ -18,8 +31,13 @@ export default function MeetingCard({ meeting, onOpen }: Props) {
         {meeting.title}
       </p>
       <p className="text-[12px] mt-1 font-bold text-[#141414]/80">
-        {formatTime(meeting.startTime)} — {formatTime(meeting.endTime)}
+        {timeLine}
       </p>
+      {tzHint && (
+        <p className="text-[10px] font-semibold text-[#141414]/55">
+          ориг. {tzHint}
+        </p>
+      )}
       <p className="text-[12px] mt-1.5 font-semibold text-[#141414]/70 break-words leading-snug">
         {meeting.participants.join(', ')}
       </p>

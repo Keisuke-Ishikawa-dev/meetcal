@@ -1,7 +1,7 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import type { Meeting, User } from '@/lib/types'
-import { formatTime } from '@/lib/utils'
+import { formatTime, TIMEZONES, detectTimezone } from '@/lib/utils'
 
 interface Props {
   open: boolean
@@ -24,6 +24,7 @@ export default function AddMeetingDrawer({
   const [date, setDate] = useState(defaultDate ?? new Date().toISOString().split('T')[0])
   const [startTime, setStartTime] = useState('10:00')
   const [endTime, setEndTime] = useState('11:00')
+  const [timezone, setTimezone] = useState(detectTimezone())
   const [note, setNote] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -41,6 +42,7 @@ export default function AddMeetingDrawer({
       setDate(editMeeting.date)
       setStartTime(editMeeting.startTime)
       setEndTime(editMeeting.endTime)
+      setTimezone(editMeeting.timezone ?? detectTimezone())
       setNote(editMeeting.note ?? '')
     } else {
       setTitle('')
@@ -48,6 +50,7 @@ export default function AddMeetingDrawer({
       setDate(defaultDate ?? new Date().toISOString().split('T')[0])
       setStartTime('10:00')
       setEndTime('11:00')
+      setTimezone(detectTimezone())
       setNote('')
       setTimeout(() => titleRef.current?.focus(), 100)
     }
@@ -65,7 +68,7 @@ export default function AddMeetingDrawer({
       return
     }
 
-    const payload = { title, participants, date, startTime, endTime, note: note.trim(), createdBy: currentUser }
+    const payload = { title, participants, date, startTime, endTime, timezone, note: note.trim(), createdBy: currentUser }
     const res = await fetch('/api/meetings', {
       method: isEdit ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -170,6 +173,23 @@ export default function AddMeetingDrawer({
               <label className={labelClass}>Конец</label>
               <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} required className={inputClass} />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className={labelClass}>Часовой пояс</label>
+            <select
+              value={timezone}
+              onChange={e => setTimezone(e.target.value)}
+              className={`${inputClass} appearance-none`}
+            >
+              {TIMEZONES.map(tz => (
+                <option key={tz.id} value={tz.id} className="bg-[#1c1c1c]">{tz.label}</option>
+              ))}
+              {!TIMEZONES.some(t => t.id === timezone) && (
+                <option value={timezone} className="bg-[#1c1c1c]">{timezone}</option>
+              )}
+            </select>
+            <p className="text-[11px] text-white/30">Время встречи указано в этом поясе</p>
           </div>
 
           <div className="space-y-1.5">

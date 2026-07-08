@@ -1,17 +1,18 @@
 'use client'
 import type { Meeting } from '@/lib/types'
-import { toDateStr, formatTime } from '@/lib/utils'
+import { toDateStr, formatTime, convertTime, tzShortLabel } from '@/lib/utils'
 
 const DAYS_FULL = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота']
 
 interface Props {
   weekDays: Date[]
   meetings: Meeting[]
+  viewerTz: string
   onDayClick: (date: string) => void
   onOpenMeeting: (meeting: Meeting) => void
 }
 
-export default function AgendaView({ weekDays, meetings, onDayClick, onOpenMeeting }: Props) {
+export default function AgendaView({ weekDays, meetings, viewerTz, onDayClick, onOpenMeeting }: Props) {
   const today = toDateStr(new Date())
 
   return (
@@ -57,22 +58,35 @@ export default function AgendaView({ weekDays, meetings, onDayClick, onOpenMeeti
 
             {dayMeetings.length > 0 && (
               <div className="px-3 pb-3 space-y-2">
-                {dayMeetings.map(m => (
-                  <div
-                    key={m.id}
-                    onClick={() => onOpenMeeting(m)}
-                    className="rounded-xl px-4 py-3 cursor-pointer active:brightness-95 animate-slide-up"
-                    style={{ backgroundColor: m.color }}
-                  >
-                    <p className="font-bold text-[15px] text-[#141414] leading-snug">{m.title}</p>
-                    <p className="text-[13px] mt-1 font-bold text-[#141414]/80">
-                      {formatTime(m.startTime)} — {formatTime(m.endTime)}
-                    </p>
-                    <p className="text-[13px] mt-1 font-semibold text-[#141414]/70">
-                      {m.participants.join(', ')}
-                    </p>
-                  </div>
-                ))}
+                {dayMeetings.map(m => {
+                  const crossTz = m.timezone && m.timezone !== viewerTz
+                  let timeLine = `${formatTime(m.startTime)} — ${formatTime(m.endTime)}`
+                  let tzHint = ''
+                  if (crossTz) {
+                    const s = convertTime(m.date, m.startTime, m.timezone!, viewerTz)
+                    const e = convertTime(m.date, m.endTime, m.timezone!, viewerTz)
+                    timeLine = `${s.time} — ${e.time}`
+                    tzHint = `ориг. ${m.startTime} ${tzShortLabel(m.timezone!)}`
+                  }
+                  return (
+                    <div
+                      key={m.id}
+                      onClick={() => onOpenMeeting(m)}
+                      className="rounded-xl px-4 py-3 cursor-pointer active:brightness-95 animate-slide-up"
+                      style={{ backgroundColor: m.color }}
+                    >
+                      <p className="font-bold text-[15px] text-[#141414] leading-snug">{m.title}</p>
+                      <p className="text-[13px] mt-1 font-bold text-[#141414]/80">{timeLine}</p>
+                      {tzHint && <p className="text-[11px] font-semibold text-[#141414]/55">{tzHint}</p>}
+                      <p className="text-[13px] mt-1 font-semibold text-[#141414]/70">
+                        {m.participants.join(', ')}
+                      </p>
+                      {m.note && (
+                        <p className="text-[12px] mt-1 font-medium text-[#141414]/55 leading-snug">{m.note}</p>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>

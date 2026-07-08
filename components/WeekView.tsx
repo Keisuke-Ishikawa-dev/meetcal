@@ -8,11 +8,12 @@ const DAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
 interface Props {
   weekDays: Date[]
   meetings: Meeting[]
+  viewerTz: string
   onDayClick: (date: string) => void
   onOpenMeeting: (meeting: Meeting) => void
 }
 
-export default function WeekView({ weekDays, meetings, onDayClick, onOpenMeeting }: Props) {
+export default function WeekView({ weekDays, meetings, viewerTz, onDayClick, onOpenMeeting }: Props) {
   const today = toDateStr(new Date())
 
   return (
@@ -52,7 +53,7 @@ export default function WeekView({ weekDays, meetings, onDayClick, onOpenMeeting
                 </div>
               )}
               {dayMeetings.map(m => (
-                <MeetingCard key={m.id} meeting={m} onOpen={onOpenMeeting} />
+                <MeetingCard key={m.id} meeting={m} viewerTz={viewerTz} onOpen={onOpenMeeting} />
               ))}
             </div>
           </div>

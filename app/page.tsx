@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
 import type { Meeting, User } from '@/lib/types'
-import { getWeekDays, toDateStr, initials } from '@/lib/utils'
+import { getWeekDays, toDateStr, initials, TIMEZONES, detectTimezone } from '@/lib/utils'
 import WeekView from '@/components/WeekView'
 import AgendaView from '@/components/AgendaView'
 import AddMeetingDrawer from '@/components/AddMeetingDrawer'
@@ -25,6 +25,8 @@ export default function Page() {
   const [hydrated, setHydrated] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [sidebarOffset, setSidebarOffset] = useState(0)
+  const [personFilter, setPersonFilter] = useState('')
+  const [viewerTz, setViewerTz] = useState(detectTimezone())
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -32,8 +34,15 @@ export default function Page() {
     if (stored) {
       try { setUser(JSON.parse(stored)) } catch { localStorage.removeItem('meetcal_user') }
     }
+    const tz = localStorage.getItem('meetcal_tz')
+    if (tz) setViewerTz(tz)
     setHydrated(true)
   }, [])
+
+  function changeTz(tz: string) {
+    setViewerTz(tz)
+    localStorage.setItem('meetcal_tz', tz)
+  }
 
   useEffect(() => {
     if (!user) return
@@ -62,6 +71,20 @@ export default function Page() {
 
   function prevWeek() { const d = new Date(anchor); d.setDate(d.getDate() - 7); setAnchor(d) }
   function nextWeek() { const d = new Date(anchor); d.setDate(d.getDate() + 7); setAnchor(d) }
+
+  const people = Array.from(
+    new Set(
+      meetings.flatMap(m => [...m.participants.map(p => p.trim()), m.createdBy.name.trim()]),
+    ),
+  ).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ru'))
+
+  const visibleMeetings = personFilter
+    ? meetings.filter(m =>
+        [...m.participants, m.createdBy.name].some(
+          p => p.trim().toLowerCase() === personFilter.toLowerCase(),
+        ),
+      )
+    : meetings
 
   function openCreate(date: string) { setEditMeeting(null); setSelectedDate(date); setDrawerOpen(true) }
   function openEdit(meeting: Meeting) { setEditMeeting(meeting); setDrawerOpen(true) }
@@ -140,6 +163,48 @@ export default function Page() {
         </div>
       </header>
 
+      <div className="flex items-center gap-2 px-3 sm:px-5 py-2 border-b border-white/10 flex-shrink-0 overflow-x-auto">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <span className="text-[11px] text-white/35 font-medium">Сотрудник</span>
+          <select
+            value={personFilter}
+            onChange={e => setPersonFilter(e.target.value)}
+            className="bg-white/5 border border-white/10 rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-white/25 appearance-none max-w-40"
+          >
+            <option value="" className="bg-[#1c1c1c]">Все ({meetings.length})</option>
+            {people.map(p => (
+              <option key={p} value={p} className="bg-[#1c1c1c]">{p}</option>
+            ))}
+          </select>
+          {personFilter && (
+            <button
+              onClick={() => setPersonFilter('')}
+              className="text-white/40 hover:text-white text-xs px-1.5"
+            >
+              сбросить
+            </button>
+          )}
+        </div>
+
+        <div className="w-px h-4 bg-white/10 flex-shrink-0" />
+
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <span className="text-[11px] text-white/35 font-medium">Показывать время в поясе</span>
+          <select
+            value={viewerTz}
+            onChange={e => changeTz(e.target.value)}
+            className="bg-white/5 border border-white/10 rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-white/25 appearance-none max-w-48"
+          >
+            {TIMEZONES.map(tz => (
+              <option key={tz.id} value={tz.id} className="bg-[#1c1c1c]">{tz.label}</option>
+            ))}
+            {!TIMEZONES.some(t => t.id === viewerTz) && (
+              <option value={viewerTz} className="bg-[#1c1c1c]">{viewerTz}</option>
+            )}
+          </select>
+        </div>
+      </div>
+
       <div className="flex flex-1 overflow-hidden">
         <aside className="w-52 flex-shrink-0 border-r border-white/10 hidden lg:flex flex-col gap-4 p-4 overflow-y-auto">
           <div className="flex items-center justify-between">
@@ -180,10 +245,10 @@ export default function Page() {
           ) : (
             <>
               <div className="hidden lg:block h-full">
-                <WeekView weekDays={weekDays} meetings={meetings} onDayClick={openCreate} onOpenMeeting={openEdit} />
+                <WeekView weekDays={weekDays} meetings={visibleMeetings} viewerTz={viewerTz} onDayClick={openCreate} onOpenMeeting={openEdit} />
               </div>
               <div className="lg:hidden h-full">
-                <AgendaView weekDays={weekDays} meetings={meetings} onDayClick={openCreate} onOpenMeeting={openEdit} />
+                <AgendaView weekDays={weekDays} meetings={visibleMeetings} viewerTz={viewerTz} onDayClick={openCreate} onOpenMeeting={openEdit} />
               </div>
             </>
           )}

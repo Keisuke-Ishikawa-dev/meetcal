@@ -10,6 +10,7 @@ const schema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:\d{2}$/),
   endTime: z.string().regex(/^\d{2}:\d{2}$/),
+  timezone: z.string().optional(),
   note: z.string().max(1000).optional(),
   createdBy: z.object({ name: z.string(), email: z.string().email() }),
 })
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Неверные данные' }, { status: 400 })
   }
 
-  const { title, participants, date, startTime, endTime, note, createdBy } = parsed.data
+  const { title, participants, date, startTime, endTime, timezone, note, createdBy } = parsed.data
 
   if (startTime >= endTime) {
     return NextResponse.json({ error: 'Время окончания должно быть позже начала' }, { status: 400 })
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
     date,
     startTime,
     endTime,
+    timezone: timezone || undefined,
     note: note || undefined,
     color: pickColor(title),
     createdAt: Date.now(),
@@ -135,7 +137,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: 'Неверные данные' }, { status: 400 })
   }
 
-  const { id, title, participants, date, startTime, endTime, note, createdBy } = parsed.data
+  const { id, title, participants, date, startTime, endTime, timezone, note, createdBy } = parsed.data
 
   if (startTime >= endTime) {
     return NextResponse.json({ error: 'Время окончания должно быть позже начала' }, { status: 400 })
@@ -161,6 +163,7 @@ export async function PUT(req: NextRequest) {
     date,
     startTime,
     endTime,
+    timezone: timezone || undefined,
     note: note || undefined,
     color: pickColor(title),
   })
