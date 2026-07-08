@@ -1,6 +1,6 @@
 export const COLORS = [
-  '#6366f1', '#f59e0b', '#10b981', '#ef4444',
-  '#8b5cf6', '#06b6d4', '#f97316', '#ec4899',
+  '#D1739B', '#D8DD80', '#DA95AA', '#E0E5A2',
+  '#BD5D5E', '#E3E38D', '#C596A6', '#A2AD61',
 ]
 
 export function pickColor(title: string): string {

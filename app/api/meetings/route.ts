@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAllMeetings, addMeeting, deleteMeeting, checkConflict } from '@/lib/redis'
 import { pickColor, uid } from '@/lib/utils'
+import { scheduleReminders } from '@/lib/scheduler'
 import { z } from 'zod'
 
 const schema = z.object({
@@ -87,6 +88,12 @@ export async function POST(req: NextRequest) {
   }
 
   await addMeeting(meeting)
+
+  const baseUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    req.nextUrl.origin
+
+  await scheduleReminders(meeting, baseUrl).catch(() => {})
 
   const dateFormatted = formatDate(date)
   const html = `
