@@ -1,8 +1,9 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import type { Meeting, User } from '@/lib/types'
 import { getWeekDays, toDateStr, initials } from '@/lib/utils'
 import WeekView from '@/components/WeekView'
+import AgendaView from '@/components/AgendaView'
 import AddMeetingDrawer from '@/components/AddMeetingDrawer'
 import LoginModal from '@/components/LoginModal'
 import MiniCalendar from '@/components/MiniCalendar'
@@ -19,8 +20,11 @@ export default function Page() {
   const [anchor, setAnchor] = useState(new Date())
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string>()
+  const [editMeeting, setEditMeeting] = useState<Meeting | null>(null)
   const [loading, setLoading] = useState(true)
   const [hydrated, setHydrated] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const stored = localStorage.getItem('meetcal_user')
@@ -38,6 +42,14 @@ export default function Page() {
       .catch(() => setLoading(false))
   }, [user])
 
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onClick)
+    return () => document.removeEventListener('mousedown', onClick)
+  }, [])
+
   const weekDays = getWeekDays(anchor)
 
   const weekLabel = (() => {
@@ -50,7 +62,8 @@ export default function Page() {
   function prevWeek() { const d = new Date(anchor); d.setDate(d.getDate() - 7); setAnchor(d) }
   function nextWeek() { const d = new Date(anchor); d.setDate(d.getDate() + 7); setAnchor(d) }
 
-  function openDrawer(date: string) { setSelectedDate(date); setDrawerOpen(true) }
+  function openCreate(date: string) { setEditMeeting(null); setSelectedDate(date); setDrawerOpen(true) }
+  function openEdit(meeting: Meeting) { setEditMeeting(meeting); setDrawerOpen(true) }
 
   const now = new Date()
   const miniMonths = [
@@ -63,66 +76,73 @@ export default function Page() {
 
   return (
     <div className="h-screen flex flex-col overflow-hidden">
-      <header className="flex items-center justify-between px-5 py-3 border-b border-white/10 flex-shrink-0">
-        <div className="flex items-center gap-4">
-          <span className="text-base font-bold text-white tracking-tight">meetcal</span>
+      <header className="flex items-center justify-between px-3 sm:px-5 py-3 border-b border-white/10 flex-shrink-0 gap-2">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+          <span className="text-base font-bold text-white tracking-tight hidden sm:inline">meetcal</span>
 
           <div className="flex items-center gap-0.5">
-            <button onClick={prevWeek} className="w-7 h-7 flex items-center justify-center rounded-md text-white/30 hover:text-white hover:bg-white/10 transition-colors text-lg">‹</button>
-            <button onClick={nextWeek} className="w-7 h-7 flex items-center justify-center rounded-md text-white/30 hover:text-white hover:bg-white/10 transition-colors text-lg">›</button>
+            <button onClick={prevWeek} className="w-8 h-8 flex items-center justify-center rounded-md text-white/40 hover:text-white hover:bg-white/10 transition-colors text-xl">‹</button>
+            <button onClick={nextWeek} className="w-8 h-8 flex items-center justify-center rounded-md text-white/40 hover:text-white hover:bg-white/10 transition-colors text-xl">›</button>
           </div>
 
-          <span className="text-sm font-semibold text-white/70">{weekLabel}</span>
+          <span className="text-sm font-semibold text-white/70 truncate">{weekLabel}</span>
 
           <button
             onClick={() => setAnchor(new Date())}
-            className="text-xs text-white/40 hover:text-white/70 border border-white/10 hover:border-white/20 rounded-md px-2.5 py-1 transition-all"
+            className="text-xs text-white/40 hover:text-white/70 border border-white/10 hover:border-white/20 rounded-md px-2.5 py-1 transition-all hidden sm:inline-block"
           >
             Сегодня
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-white/30 hidden sm:block">
-            {meetings.filter(m => weekDays.some(d => toDateStr(d) === m.date)).length} встреч на неделе
-          </span>
+        <div className="flex items-center gap-2 flex-shrink-0">
           <button
-            onClick={() => openDrawer(toDateStr(new Date()))}
-            className="flex items-center gap-1.5 text-[#111] text-xs font-bold px-3.5 py-2 rounded-lg transition-colors hover:opacity-90"
+            onClick={() => openCreate(toDateStr(new Date()))}
+            className="flex items-center gap-1.5 text-[#111] text-xs font-bold px-3 py-2 rounded-lg transition-opacity hover:opacity-90"
             style={{ backgroundColor: '#D1739B' }}
           >
             <span className="text-sm leading-none">+</span>
-            Новая встреча
+            <span className="hidden sm:inline">Новая встреча</span>
           </button>
-          <button
-            onClick={() => { localStorage.removeItem('meetcal_user'); setUser(null) }}
-            title={`${user.name} · выйти`}
-            className="flex items-center justify-center w-7 h-7 rounded-full text-[#111] text-[10px] font-bold flex-shrink-0 transition-opacity hover:opacity-80"
-            style={{ backgroundColor: '#D8DD80' }}
-          >
-            {initials(user.name)}
-          </button>
+
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setMenuOpen(o => !o)}
+              className="flex items-center justify-center w-8 h-8 rounded-full text-[#111] text-[11px] font-bold flex-shrink-0 transition-opacity hover:opacity-80"
+              style={{ backgroundColor: '#D8DD80' }}
+            >
+              {initials(user.name)}
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 top-10 w-56 bg-[#1c1c1c] border border-white/10 rounded-xl shadow-2xl z-50 overflow-hidden animate-fade-in">
+                <div className="px-4 py-3 border-b border-white/10">
+                  <p className="text-sm font-bold text-white truncate">{user.name}</p>
+                  <p className="text-xs text-white/45 truncate mt-0.5">{user.email}</p>
+                </div>
+                <button
+                  onClick={() => { localStorage.removeItem('meetcal_user'); setUser(null); setMenuOpen(false) }}
+                  className="w-full text-left px-4 py-3 text-sm font-medium text-[#BD5D5E] hover:bg-white/5 transition-colors"
+                >
+                  Выйти из аккаунта
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="w-52 flex-shrink-0 border-r border-white/10 flex flex-col gap-5 p-4 overflow-y-auto">
+        <aside className="w-52 flex-shrink-0 border-r border-white/10 hidden lg:flex flex-col gap-5 p-4 overflow-y-auto">
           {miniMonths.map(({ year, month }) => (
-            <MiniCalendar
-              key={`${year}-${month}`}
-              year={year}
-              month={month}
-              meetings={meetings}
-              onDayClick={openDrawer}
-            />
+            <MiniCalendar key={`${year}-${month}`} year={year} month={month} meetings={meetings} onDayClick={openCreate} />
           ))}
-
           <div className="border-t border-white/10 pt-4">
             <Notes currentUser={user} />
           </div>
         </aside>
 
-        <main className="flex-1 p-4 overflow-hidden">
+        <main className="flex-1 p-3 sm:p-4 overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center h-full">
               <div className="flex gap-1.5">
@@ -133,12 +153,14 @@ export default function Page() {
               </div>
             </div>
           ) : (
-            <WeekView
-              weekDays={weekDays}
-              meetings={meetings}
-              onDayClick={openDrawer}
-              onDelete={id => setMeetings(prev => prev.filter(m => m.id !== id))}
-            />
+            <>
+              <div className="hidden lg:block h-full">
+                <WeekView weekDays={weekDays} meetings={meetings} onDayClick={openCreate} onOpenMeeting={openEdit} />
+              </div>
+              <div className="lg:hidden h-full">
+                <AgendaView weekDays={weekDays} meetings={meetings} onDayClick={openCreate} onOpenMeeting={openEdit} />
+              </div>
+            </>
           )}
         </main>
       </div>
@@ -146,9 +168,12 @@ export default function Page() {
       <AddMeetingDrawer
         open={drawerOpen}
         defaultDate={selectedDate}
+        editMeeting={editMeeting}
         currentUser={user}
         onClose={() => setDrawerOpen(false)}
         onCreated={m => setMeetings(prev => [...prev, m])}
+        onUpdated={m => setMeetings(prev => prev.map(x => x.id === m.id ? m : x))}
+        onDeleted={id => setMeetings(prev => prev.filter(m => m.id !== id))}
       />
     </div>
   )

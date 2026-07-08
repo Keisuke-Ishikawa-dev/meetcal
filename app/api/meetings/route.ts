@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getAllMeetings, addMeeting, deleteMeeting, checkConflict } from '@/lib/redis'
+import { getAllMeetings, addMeeting, updateMeeting, deleteMeeting, checkConflict } from '@/lib/redis'
 import { pickColor, uid } from '@/lib/utils'
 import { scheduleReminders } from '@/lib/scheduler'
 import { z } from 'zod'
@@ -121,6 +121,53 @@ export async function POST(req: NextRequest) {
   )
 
   return NextResponse.json(meeting, { status: 201 })
+}
+
+const updateSchema = schema.extend({ id: z.string().min(1) })
+
+export async function PUT(req: NextRequest) {
+  const body = await req.json()
+  const parsed = updateSchema.safeParse(body)
+
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Неверные данные' }, { status: 400 })
+  }
+
+  const { id, title, participants, date, startTime, endTime, createdBy } = parsed.data
+
+  if (startTime >= endTime) {
+    return NextResponse.json({ error: 'Время окончания должно быть позже начала' }, { status: 400 })
+  }
+
+  const existing = await getAllMeetings()
+  const conflict = checkConflict({ date, startTime, endTime, participants, createdBy }, existing, id)
+
+  if (conflict) {
+    const who = conflict.participants.find(p => participants.includes(p))
+    return NextResponse.json(
+      {
+        error: 'conflict',
+        message: `У участника «${who}» уже есть встреча «${conflict.title}» в это время`,
+      },
+      { status: 409 },
+    )
+  }
+
+  const updated = await updateMeeting(id, {
+    title,
+    participants,
+    date,
+    startTime,
+    endTime,
+    color: pickColor(title),
+  })
+
+  if (!updated) return NextResponse.json({ error: 'Встреча не найдена' }, { status: 404 })
+
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? req.nextUrl.origin
+  await scheduleReminders(updated, baseUrl).catch(() => {})
+
+  return NextResponse.json(updated)
 }
 
 export async function DELETE(req: NextRequest) {

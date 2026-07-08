@@ -26,6 +26,19 @@ export async function addMeeting(meeting: Meeting): Promise<void> {
   await r.set(MEETINGS_KEY, [...existing, meeting])
 }
 
+export async function updateMeeting(id: string, patch: Partial<Meeting>): Promise<Meeting | null> {
+  const r = getClient()
+  const existing = await getAllMeetings()
+  let updated: Meeting | null = null
+  const next = existing.map(m => {
+    if (m.id !== id) return m
+    updated = { ...m, ...patch, id: m.id, createdBy: m.createdBy, createdAt: m.createdAt }
+    return updated
+  })
+  if (updated) await r.set(MEETINGS_KEY, next)
+  return updated
+}
+
 export async function deleteMeeting(id: string): Promise<void> {
   const r = getClient()
   const existing = await getAllMeetings()
