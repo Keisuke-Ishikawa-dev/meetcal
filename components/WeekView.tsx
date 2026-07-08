@@ -16,7 +16,7 @@ export default function WeekView({ weekDays, meetings, onDayClick, onDelete }: P
   const today = toDateStr(new Date())
 
   return (
-    <div className="grid grid-cols-7 gap-px h-full bg-[#2a2a2a] rounded-xl overflow-hidden border border-[#2a2a2a]">
+    <div className="grid grid-cols-7 gap-px h-full bg-black/30 rounded-2xl overflow-hidden border border-white/10 backdrop-blur-sm">
       {weekDays.map((day) => {
         const dateStr = toDateStr(day)
         const dayIndex = day.getDay()
@@ -27,21 +27,20 @@ export default function WeekView({ weekDays, meetings, onDayClick, onDelete }: P
         const isPast = dateStr < today
 
         return (
-          <div key={dateStr} className="flex flex-col h-full min-h-0 bg-[#111111]">
-            <div
-              className={`text-center py-3 border-b border-[#2a2a2a] flex-shrink-0 ${isToday ? 'bg-[#1a1a1a]' : ''}`}
-            >
-              <p className={`text-[10px] font-medium uppercase tracking-widest mb-1 ${isPast && !isToday ? 'text-[#444]' : 'text-[#666]'}`}>
+          <div key={dateStr} className="flex flex-col h-full min-h-0 bg-black/40">
+            <div className={`text-center py-3 border-b border-white/10 flex-shrink-0 ${isToday ? 'bg-white/5' : ''}`}>
+              <p className={`text-[10px] font-semibold uppercase tracking-widest mb-1 ${isPast && !isToday ? 'text-white/25' : 'text-white/50'}`}>
                 {DAYS[dayIndex]}
               </p>
               <div
-                className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-semibold ${
+                className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold ${
                   isToday
-                    ? 'bg-[#D1739B] text-white'
+                    ? 'text-white'
                     : isPast
-                    ? 'text-[#444]'
-                    : 'text-[#ccc]'
+                    ? 'text-white/25'
+                    : 'text-white/85'
                 }`}
+                style={isToday ? { backgroundColor: '#D1739B' } : undefined}
               >
                 {day.getDate()}
               </div>
@@ -49,11 +48,11 @@ export default function WeekView({ weekDays, meetings, onDayClick, onDelete }: P
 
             <div
               onClick={() => onDayClick(dateStr)}
-              className="flex-1 p-1.5 space-y-1 cursor-pointer overflow-y-auto hover:bg-[#161616] transition-colors"
+              className="flex-1 p-1.5 space-y-1 cursor-pointer overflow-y-auto hover:bg-white/[0.03] transition-colors"
             >
               {dayMeetings.length === 0 && (
                 <div className="flex items-center justify-center h-16">
-                  <span className="text-[11px] text-[#333] select-none">+</span>
+                  <span className="text-base text-white/15 select-none">+</span>
                 </div>
               )}
               {dayMeetings.map(m => (

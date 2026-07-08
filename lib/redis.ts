@@ -1,5 +1,5 @@
 import { Redis } from '@upstash/redis'
-import type { Meeting } from './types'
+import type { Meeting, Note } from './types'
 
 function getClient() {
   const url =
@@ -70,4 +70,24 @@ export function checkConflict(
     if (hasCommonPerson) return m
   }
   return null
+}
+
+const NOTES_KEY = 'meetcal:notes'
+
+export async function getNotes(): Promise<Note[]> {
+  const r = getClient()
+  const data = await r.get<Note[]>(NOTES_KEY)
+  return (data ?? []).sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export async function addNote(note: Note): Promise<void> {
+  const r = getClient()
+  const existing = await getNotes()
+  await r.set(NOTES_KEY, [note, ...existing].slice(0, 50))
+}
+
+export async function deleteNote(id: string): Promise<void> {
+  const r = getClient()
+  const existing = await getNotes()
+  await r.set(NOTES_KEY, existing.filter(n => n.id !== id))
 }

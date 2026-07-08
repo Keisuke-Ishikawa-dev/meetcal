@@ -14,3 +14,10 @@ export interface User {
   name: string
   email: string
 }
+
+export interface Note {
+  id: string
+  text: string
+  author: { name: string; email: string }
+  createdAt: number
+}

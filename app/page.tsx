@@ -5,10 +5,12 @@ import { getWeekDays, toDateStr, initials } from '@/lib/utils'
 import WeekView from '@/components/WeekView'
 import AddMeetingDrawer from '@/components/AddMeetingDrawer'
 import LoginModal from '@/components/LoginModal'
+import MiniCalendar from '@/components/MiniCalendar'
+import Notes from '@/components/Notes'
 
 const MONTH_NAMES = [
-  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+  'Январь','Февраль','Март','Апрель','Май','Июнь',
+  'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь',
 ]
 
 export default function Page() {
@@ -32,10 +34,7 @@ export default function Page() {
     if (!user) return
     fetch('/api/meetings')
       .then(r => r.json())
-      .then(data => {
-        setMeetings(Array.isArray(data) ? data : [])
-        setLoading(false)
-      })
+      .then(data => { setMeetings(Array.isArray(data) ? data : []); setLoading(false) })
       .catch(() => setLoading(false))
   }, [user])
 
@@ -44,84 +43,60 @@ export default function Page() {
   const weekLabel = (() => {
     const first = weekDays[0]
     const last = weekDays[6]
-    if (first.getMonth() === last.getMonth()) {
-      return `${MONTH_NAMES[first.getMonth()]} ${first.getFullYear()}`
-    }
+    if (first.getMonth() === last.getMonth()) return `${MONTH_NAMES[first.getMonth()]} ${first.getFullYear()}`
     return `${MONTH_NAMES[first.getMonth()]} — ${MONTH_NAMES[last.getMonth()]} ${last.getFullYear()}`
   })()
 
-  function prevWeek() {
-    const d = new Date(anchor)
-    d.setDate(d.getDate() - 7)
-    setAnchor(d)
-  }
+  function prevWeek() { const d = new Date(anchor); d.setDate(d.getDate() - 7); setAnchor(d) }
+  function nextWeek() { const d = new Date(anchor); d.setDate(d.getDate() + 7); setAnchor(d) }
 
-  function nextWeek() {
-    const d = new Date(anchor)
-    d.setDate(d.getDate() + 7)
-    setAnchor(d)
-  }
+  function openDrawer(date: string) { setSelectedDate(date); setDrawerOpen(true) }
 
-  const weekMeetings = meetings.filter(m =>
-    weekDays.some(d => toDateStr(d) === m.date),
-  )
+  const now = new Date()
+  const miniMonths = [
+    { year: now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(), month: now.getMonth() },
+    { year: now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(), month: (now.getMonth() + 1) % 12 },
+  ]
 
   if (!hydrated) return null
   if (!user) return <LoginModal onLogin={setUser} />
 
   return (
-    <div className="h-screen flex flex-col bg-[#111111] overflow-hidden">
-      <header className="flex items-center justify-between px-6 py-3 border-b border-[#2a2a2a] flex-shrink-0">
-        <div className="flex items-center gap-5">
-          <span className="text-base font-semibold text-white tracking-tight">meetcal</span>
+    <div className="h-screen flex flex-col overflow-hidden">
+      <header className="flex items-center justify-between px-5 py-3 border-b border-white/10 flex-shrink-0">
+        <div className="flex items-center gap-4">
+          <span className="text-base font-bold text-white tracking-tight">meetcal</span>
 
           <div className="flex items-center gap-0.5">
-            <button
-              onClick={prevWeek}
-              className="w-7 h-7 flex items-center justify-center rounded-md text-[#555] hover:text-white hover:bg-[#222] transition-colors"
-            >
-              ‹
-            </button>
-            <button
-              onClick={nextWeek}
-              className="w-7 h-7 flex items-center justify-center rounded-md text-[#555] hover:text-white hover:bg-[#222] transition-colors"
-            >
-              ›
-            </button>
+            <button onClick={prevWeek} className="w-7 h-7 flex items-center justify-center rounded-md text-white/30 hover:text-white hover:bg-white/10 transition-colors text-lg">‹</button>
+            <button onClick={nextWeek} className="w-7 h-7 flex items-center justify-center rounded-md text-white/30 hover:text-white hover:bg-white/10 transition-colors text-lg">›</button>
           </div>
 
-          <span className="text-sm text-[#aaa]">{weekLabel}</span>
+          <span className="text-sm font-semibold text-white/70">{weekLabel}</span>
 
           <button
             onClick={() => setAnchor(new Date())}
-            className="text-xs text-[#555] hover:text-[#aaa] border border-[#2a2a2a] hover:border-[#444] rounded-md px-2.5 py-1 transition-all"
+            className="text-xs text-white/40 hover:text-white/70 border border-white/10 hover:border-white/20 rounded-md px-2.5 py-1 transition-all"
           >
             Сегодня
           </button>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-[#444] hidden sm:block">
-            {weekMeetings.length} встреч
+          <span className="text-xs text-white/30 hidden sm:block">
+            {meetings.filter(m => weekDays.some(d => toDateStr(d) === m.date)).length} встреч на неделе
           </span>
-
           <button
-            onClick={() => {
-              setSelectedDate(toDateStr(new Date()))
-              setDrawerOpen(true)
-            }}
-            className="flex items-center gap-1.5 bg-[#D1739B] hover:bg-[#c4638b] text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors"
+            onClick={() => openDrawer(toDateStr(new Date()))}
+            className="flex items-center gap-1.5 text-[#111] text-xs font-bold px-3.5 py-2 rounded-lg transition-colors hover:opacity-90"
+            style={{ backgroundColor: '#D1739B' }}
           >
             <span className="text-sm leading-none">+</span>
             Новая встреча
           </button>
-
           <button
-            onClick={() => {
-              localStorage.removeItem('meetcal_user')
-              setUser(null)
-            }}
-            title={user.name}
+            onClick={() => { localStorage.removeItem('meetcal_user'); setUser(null) }}
+            title={`${user.name} · выйти`}
             className="flex items-center justify-center w-7 h-7 rounded-full text-[#111] text-[10px] font-bold flex-shrink-0 transition-opacity hover:opacity-80"
             style={{ backgroundColor: '#D8DD80' }}
           >
@@ -130,31 +105,43 @@ export default function Page() {
         </div>
       </header>
 
-      <main className="flex-1 p-4 overflow-hidden">
-        {loading ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="flex gap-1.5">
-              {[0, 1, 2].map(i => (
-                <div
-                  key={i}
-                  className="w-1.5 h-1.5 rounded-full bg-[#333]"
-                  style={{ animation: `bounce 1.2s ${i * 0.15}s infinite ease-in-out` }}
-                />
-              ))}
-            </div>
+      <div className="flex flex-1 overflow-hidden">
+        <aside className="w-52 flex-shrink-0 border-r border-white/10 flex flex-col gap-5 p-4 overflow-y-auto">
+          {miniMonths.map(({ year, month }) => (
+            <MiniCalendar
+              key={`${year}-${month}`}
+              year={year}
+              month={month}
+              meetings={meetings}
+              onDayClick={openDrawer}
+            />
+          ))}
+
+          <div className="border-t border-white/10 pt-4">
+            <Notes currentUser={user} />
           </div>
-        ) : (
-          <WeekView
-            weekDays={weekDays}
-            meetings={meetings}
-            onDayClick={date => {
-              setSelectedDate(date)
-              setDrawerOpen(true)
-            }}
-            onDelete={id => setMeetings(prev => prev.filter(m => m.id !== id))}
-          />
-        )}
-      </main>
+        </aside>
+
+        <main className="flex-1 p-4 overflow-hidden">
+          {loading ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="flex gap-1.5">
+                {[0,1,2].map(i => (
+                  <div key={i} className="w-1.5 h-1.5 rounded-full bg-white/20"
+                    style={{ animation: `bounce 1.2s ${i * 0.15}s infinite ease-in-out` }} />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <WeekView
+              weekDays={weekDays}
+              meetings={meetings}
+              onDayClick={openDrawer}
+              onDelete={id => setMeetings(prev => prev.filter(m => m.id !== id))}
+            />
+          )}
+        </main>
+      </div>
 
       <AddMeetingDrawer
         open={drawerOpen}
