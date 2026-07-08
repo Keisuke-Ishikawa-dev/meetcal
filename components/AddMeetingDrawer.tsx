@@ -24,6 +24,7 @@ export default function AddMeetingDrawer({
   const [date, setDate] = useState(defaultDate ?? new Date().toISOString().split('T')[0])
   const [startTime, setStartTime] = useState('10:00')
   const [endTime, setEndTime] = useState('11:00')
+  const [note, setNote] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [shake, setShake] = useState(false)
@@ -40,12 +41,14 @@ export default function AddMeetingDrawer({
       setDate(editMeeting.date)
       setStartTime(editMeeting.startTime)
       setEndTime(editMeeting.endTime)
+      setNote(editMeeting.note ?? '')
     } else {
       setTitle('')
       setParticipantsRaw('')
       setDate(defaultDate ?? new Date().toISOString().split('T')[0])
       setStartTime('10:00')
       setEndTime('11:00')
+      setNote('')
       setTimeout(() => titleRef.current?.focus(), 100)
     }
   }, [open, editMeeting, defaultDate])
@@ -62,7 +65,7 @@ export default function AddMeetingDrawer({
       return
     }
 
-    const payload = { title, participants, date, startTime, endTime, createdBy: currentUser }
+    const payload = { title, participants, date, startTime, endTime, note: note.trim(), createdBy: currentUser }
     const res = await fetch('/api/meetings', {
       method: isEdit ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -134,6 +137,9 @@ export default function AddMeetingDrawer({
               <p className="text-xs text-white/60 mt-1 font-medium">
                 {formatTime(editMeeting!.startTime)} — {formatTime(editMeeting!.endTime)} · {editMeeting!.participants.length} участ.
               </p>
+              {editMeeting!.note && (
+                <p className="text-xs text-white/50 mt-2 leading-relaxed whitespace-pre-wrap">{editMeeting!.note}</p>
+              )}
             </div>
           </div>
         )}
@@ -164,6 +170,18 @@ export default function AddMeetingDrawer({
               <label className={labelClass}>Конец</label>
               <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} required className={inputClass} />
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className={labelClass}>Заметка</label>
+            <textarea
+              value={note}
+              onChange={e => setNote(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              placeholder="Повестка, ссылка на созвон, детали..."
+              className={`${inputClass} resize-none`}
+            />
           </div>
 
           {error && (

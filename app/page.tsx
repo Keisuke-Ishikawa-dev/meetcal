@@ -24,6 +24,7 @@ export default function Page() {
   const [loading, setLoading] = useState(true)
   const [hydrated, setHydrated] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [sidebarOffset, setSidebarOffset] = useState(0)
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -65,11 +66,18 @@ export default function Page() {
   function openCreate(date: string) { setEditMeeting(null); setSelectedDate(date); setDrawerOpen(true) }
   function openEdit(meeting: Meeting) { setEditMeeting(meeting); setDrawerOpen(true) }
 
+  function goToDate(dateStr: string) {
+    const [y, m, d] = dateStr.split('-').map(Number)
+    setAnchor(new Date(y, m - 1, d))
+  }
+
   const now = new Date()
-  const miniMonths = [
-    { year: now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(), month: now.getMonth() },
-    { year: now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(), month: (now.getMonth() + 1) % 12 },
-  ]
+  function monthAt(offset: number) {
+    const base = new Date(now.getFullYear(), now.getMonth() + offset, 1)
+    return { year: base.getFullYear(), month: base.getMonth() }
+  }
+  const miniMonths = [monthAt(sidebarOffset), monthAt(sidebarOffset + 1)]
+  const sidebarLabel = `${MONTH_NAMES[miniMonths[0].month]} ${miniMonths[0].year}`
 
   if (!hydrated) return null
   if (!user) return <LoginModal onLogin={setUser} />
@@ -133,9 +141,26 @@ export default function Page() {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="w-52 flex-shrink-0 border-r border-white/10 hidden lg:flex flex-col gap-5 p-4 overflow-y-auto">
+        <aside className="w-52 flex-shrink-0 border-r border-white/10 hidden lg:flex flex-col gap-4 p-4 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => setSidebarOffset(o => o - 1)}
+              className="w-6 h-6 flex items-center justify-center rounded-md text-white/40 hover:text-white hover:bg-white/10 transition-colors text-base"
+            >‹</button>
+            <button
+              onClick={() => setSidebarOffset(0)}
+              className="text-[11px] font-semibold text-white/50 hover:text-white/80 transition-colors"
+            >
+              {sidebarOffset === 0 ? 'Ближайшие месяцы' : sidebarLabel}
+            </button>
+            <button
+              onClick={() => setSidebarOffset(o => o + 1)}
+              className="w-6 h-6 flex items-center justify-center rounded-md text-white/40 hover:text-white hover:bg-white/10 transition-colors text-base"
+            >›</button>
+          </div>
+
           {miniMonths.map(({ year, month }) => (
-            <MiniCalendar key={`${year}-${month}`} year={year} month={month} meetings={meetings} onDayClick={openCreate} />
+            <MiniCalendar key={`${year}-${month}`} year={year} month={month} meetings={meetings} onDayClick={goToDate} />
           ))}
           <div className="border-t border-white/10 pt-4">
             <Notes currentUser={user} />

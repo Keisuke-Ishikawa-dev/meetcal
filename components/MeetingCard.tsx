@@ -23,6 +23,11 @@ export default function MeetingCard({ meeting, onOpen }: Props) {
       <p className="text-[12px] mt-1.5 font-semibold text-[#141414]/70 break-words leading-snug">
         {meeting.participants.join(', ')}
       </p>
+      {meeting.note && (
+        <p className="text-[11px] mt-1 font-medium text-[#141414]/55 leading-snug line-clamp-2">
+          {meeting.note}
+        </p>
+      )}
     </div>
   )
 }

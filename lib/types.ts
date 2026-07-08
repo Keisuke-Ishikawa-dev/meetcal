@@ -5,6 +5,7 @@ export interface Meeting {
   date: string
   startTime: string
   endTime: string
+  note?: string
   color: string
   createdAt: number
   createdBy: { name: string; email: string }
